@@ -1,0 +1,76 @@
+# Backup target (S3 over self-signed TLS) + PMM monitoring server, in aicoe-databases.
+apiVersion: v1
+kind: Secret
+metadata: {name: minio-creds, namespace: aicoe-databases}
+stringData: {MINIO_ROOT_USER: aicoeminio, MINIO_ROOT_PASSWORD: "CHANGE_ME_MINIO"}
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata: {name: minio, namespace: aicoe-databases}
+spec:
+  serviceName: minio
+  replicas: 1
+  selector: {matchLabels: {app: minio}}
+  template:
+    metadata: {labels: {app: minio}}
+    spec:
+      containers:
+      - name: minio
+        image: 172.16.34.71:5000/pesrag/minio:RELEASE.2026-08-04T00-00-00Z
+        args: ["server", "/data", "--certs-dir", "/certs", "--console-address", ":9001"]
+        envFrom: [{secretRef: {name: minio-creds}}]
+        ports: [{containerPort: 9000}, {containerPort: 9001}]
+        volumeMounts:
+        - {name: data, mountPath: /data}
+        - {name: certs, mountPath: /certs, readOnly: true}
+        resources: {requests: {cpu: 50m, memory: 256Mi}, limits: {cpu: "1", memory: 1Gi}}
+      volumes:
+      - name: certs
+        secret:
+          secretName: minio-tls
+          items: [{key: tls.crt, path: public.crt}, {key: tls.key, path: private.key}]
+  volumeClaimTemplates:
+  - metadata: {name: data}
+    spec: {accessModes: [ReadWriteOnce], storageClassName: ceph-rbd, resources: {requests: {storage: 100Gi}}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: minio, namespace: aicoe-databases}
+spec:
+  selector: {app: minio}
+  ports: [{name: s3, port: 9000}, {name: console, port: 9001}]
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata: {name: pmm, namespace: aicoe-databases}
+spec:
+  serviceName: pmm
+  replicas: 1
+  selector: {matchLabels: {app: pmm}}
+  template:
+    metadata: {labels: {app: pmm}}
+    spec:
+      initContainers:
+      - name: fix-perms
+        image: docker.io/percona/pmm-server:3.2.0
+        command: ["/bin/sh","-c","chown 1000:1000 /srv && for d in /srv/*; do [ -e \"$d\" ] && chown -R 1000:1000 \"$d\"; done; [ -d /srv/postgres14 ] && chmod 700 /srv/postgres14; exit 0"]
+        securityContext: {runAsUser: 0}
+        volumeMounts: [{name: data, mountPath: /srv}]
+      containers:
+      - name: pmm
+        image: docker.io/percona/pmm-server:3.2.0
+        ports: [{containerPort: 8443}]
+        env: [{name: PMM_ENABLE_UPDATES, value: "0"}, {name: PMM_ENABLE_TELEMETRY, value: "0"}]
+        volumeMounts: [{name: data, mountPath: /srv}]
+        resources: {requests: {cpu: 100m, memory: 2Gi}, limits: {cpu: "4", memory: 8Gi}}
+  volumeClaimTemplates:
+  - metadata: {name: data}
+    spec: {accessModes: [ReadWriteOnce], storageClassName: ceph-rbd, resources: {requests: {storage: 50Gi}}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: pmm, namespace: aicoe-databases}
+spec:
+  type: NodePort
+  selector: {app: pmm}
+  ports: [{name: https, port: 443, targetPort: 8443, nodePort: 30443}]

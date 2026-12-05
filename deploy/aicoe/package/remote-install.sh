@@ -40,6 +40,18 @@ for spec in provider-percona-postgresql:0.7.2:pg-operator provider-percona-serve
   echo ">> provider ${name} ${ver}"
   helm upgrade --install "${name}" "oci://ghcr.io/openeverest/charts/${name}" --version "${ver}"     -n "${NS}" --set "${op}.watchAllNamespaces=false" --set "${op}.watchNamespace=${NS}\,aicoe-databases"     --wait --timeout 8m
 done
+
+# The charts cap operators at 200m CPU. On a busy node that throttles them while they sync their caches, the
+# liveness probe kills them first and they CrashLoop (nothing is then reconciled: no config, no backups).
+# helm resets this on every upgrade, so it is applied after the loop.
+for d in $(kubectl -n "${NS}" get deploy -o name | grep -- '-operator$'); do
+  kubectl -n "${NS}" set resources "${d}" --limits=cpu=2,memory=1Gi >/dev/null
+  kubectl -n "${NS}" patch "${d}" --type=json -p '[
+    {"op":"add","path":"/spec/template/spec/containers/0/livenessProbe/timeoutSeconds","value":5},
+    {"op":"add","path":"/spec/template/spec/containers/0/livenessProbe/failureThreshold","value":12},
+    {"op":"add","path":"/spec/template/spec/containers/0/livenessProbe/initialDelaySeconds","value":60}]' >/dev/null 2>&1 || true
+  echo ">> operator ${d##*/}: cpu limit 2, tolerant liveness"
+done
 unset HTTPS_PROXY HTTP_PROXY NO_PROXY
 
 kubectl -n "${NS}" get pods -o wide

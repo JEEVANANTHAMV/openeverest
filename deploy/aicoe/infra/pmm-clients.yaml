@@ -1,0 +1,195 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: pmm-client-pg-prod, namespace: aicoe-databases, labels: {app: pmm-client, instance: pg-prod}}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: pmm-client, instance: pg-prod}}
+  template:
+    metadata: {labels: {app: pmm-client, instance: pg-prod}}
+    spec:
+      containers:
+      - name: pmm-agent
+        image: docker.io/percona/pmm-client:3.2.0
+        env:
+        - {name: PMM_AGENT_SERVER_ADDRESS, value: "pmm.aicoe-databases.svc:443"}
+        - {name: PMM_AGENT_SERVER_USERNAME, value: service_token}
+        - {name: PMM_AGENT_SERVER_PASSWORD, valueFrom: {secretKeyRef: {name: pmm-credentials, key: token}}}
+        - {name: PMM_AGENT_SERVER_INSECURE_TLS, value: "1"}
+        - {name: PMM_AGENT_SETUP, value: "1"}
+        - {name: PMM_AGENT_SETUP_FORCE, value: "1"}
+        - {name: PMM_AGENT_SETUP_NODE_NAME, value: pg-prod}
+        - {name: PMM_AGENT_SETUP_NODE_TYPE, value: container}
+        - {name: PMM_AGENT_CONFIG_FILE, value: /tmp/pmm-agent.yaml}
+        - {name: PMM_AGENT_PATHS_TEMPDIR, value: /tmp}
+        resources: {requests: {cpu: 20m, memory: 128Mi}, limits: {cpu: 500m, memory: 512Mi}}
+      - name: add-service
+        image: docker.io/percona/pmm-client:3.2.0
+        command: ["/bin/sh","-c"]
+        args:
+        - |
+          until pmm-admin status >/dev/null 2>&1; do sleep 5; done
+          pmm-admin add postgresql --username=pmm --password="$DB_PASS" --host=pg-prod-primary.aicoe-databases.svc --port=5432 --database=postgres --query-source=pgstatements --tls --tls-skip-verify --service-name=pg-prod --environment=aicoe pg-prod || true
+          pmm-admin list
+          exec sleep infinity
+        env:
+        - {name: DB_PASS, valueFrom: {secretKeyRef: {name: pmm-pg-credentials-pg-prod, key: pg-prod}}}
+        - {name: PMM_AGENT_SERVER_ADDRESS, value: "pmm.aicoe-databases.svc:443"}
+        resources: {requests: {cpu: 5m, memory: 32Mi}, limits: {cpu: 100m, memory: 128Mi}}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: pmm-client-pg-qa, namespace: aicoe-databases, labels: {app: pmm-client, instance: pg-qa}}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: pmm-client, instance: pg-qa}}
+  template:
+    metadata: {labels: {app: pmm-client, instance: pg-qa}}
+    spec:
+      containers:
+      - name: pmm-agent
+        image: docker.io/percona/pmm-client:3.2.0
+        env:
+        - {name: PMM_AGENT_SERVER_ADDRESS, value: "pmm.aicoe-databases.svc:443"}
+        - {name: PMM_AGENT_SERVER_USERNAME, value: service_token}
+        - {name: PMM_AGENT_SERVER_PASSWORD, valueFrom: {secretKeyRef: {name: pmm-credentials, key: token}}}
+        - {name: PMM_AGENT_SERVER_INSECURE_TLS, value: "1"}
+        - {name: PMM_AGENT_SETUP, value: "1"}
+        - {name: PMM_AGENT_SETUP_FORCE, value: "1"}
+        - {name: PMM_AGENT_SETUP_NODE_NAME, value: pg-qa}
+        - {name: PMM_AGENT_SETUP_NODE_TYPE, value: container}
+        - {name: PMM_AGENT_CONFIG_FILE, value: /tmp/pmm-agent.yaml}
+        - {name: PMM_AGENT_PATHS_TEMPDIR, value: /tmp}
+        resources: {requests: {cpu: 20m, memory: 128Mi}, limits: {cpu: 500m, memory: 512Mi}}
+      - name: add-service
+        image: docker.io/percona/pmm-client:3.2.0
+        command: ["/bin/sh","-c"]
+        args:
+        - |
+          until pmm-admin status >/dev/null 2>&1; do sleep 5; done
+          pmm-admin add postgresql --username=pmm --password="$DB_PASS" --host=pg-qa-primary.aicoe-databases.svc --port=5432 --database=postgres --query-source=pgstatements --tls --tls-skip-verify --service-name=pg-qa --environment=aicoe pg-qa || true
+          pmm-admin list
+          exec sleep infinity
+        env:
+        - {name: DB_PASS, valueFrom: {secretKeyRef: {name: pmm-pg-credentials-pg-qa, key: pg-qa}}}
+        - {name: PMM_AGENT_SERVER_ADDRESS, value: "pmm.aicoe-databases.svc:443"}
+        resources: {requests: {cpu: 5m, memory: 32Mi}, limits: {cpu: 100m, memory: 128Mi}}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: pmm-client-pg-gitlab, namespace: aicoe-databases, labels: {app: pmm-client, instance: pg-gitlab}}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: pmm-client, instance: pg-gitlab}}
+  template:
+    metadata: {labels: {app: pmm-client, instance: pg-gitlab}}
+    spec:
+      containers:
+      - name: pmm-agent
+        image: docker.io/percona/pmm-client:3.2.0
+        env:
+        - {name: PMM_AGENT_SERVER_ADDRESS, value: "pmm.aicoe-databases.svc:443"}
+        - {name: PMM_AGENT_SERVER_USERNAME, value: service_token}
+        - {name: PMM_AGENT_SERVER_PASSWORD, valueFrom: {secretKeyRef: {name: pmm-credentials, key: token}}}
+        - {name: PMM_AGENT_SERVER_INSECURE_TLS, value: "1"}
+        - {name: PMM_AGENT_SETUP, value: "1"}
+        - {name: PMM_AGENT_SETUP_FORCE, value: "1"}
+        - {name: PMM_AGENT_SETUP_NODE_NAME, value: pg-gitlab}
+        - {name: PMM_AGENT_SETUP_NODE_TYPE, value: container}
+        - {name: PMM_AGENT_CONFIG_FILE, value: /tmp/pmm-agent.yaml}
+        - {name: PMM_AGENT_PATHS_TEMPDIR, value: /tmp}
+        resources: {requests: {cpu: 20m, memory: 128Mi}, limits: {cpu: 500m, memory: 512Mi}}
+      - name: add-service
+        image: docker.io/percona/pmm-client:3.2.0
+        command: ["/bin/sh","-c"]
+        args:
+        - |
+          until pmm-admin status >/dev/null 2>&1; do sleep 5; done
+          pmm-admin add postgresql --username=pmm --password="$DB_PASS" --host=pg-gitlab-primary.aicoe-databases.svc --port=5432 --database=postgres --query-source=pgstatements --tls --tls-skip-verify --service-name=pg-gitlab --environment=aicoe pg-gitlab || true
+          pmm-admin list
+          exec sleep infinity
+        env:
+        - {name: DB_PASS, valueFrom: {secretKeyRef: {name: pmm-pg-credentials-pg-gitlab, key: pg-gitlab}}}
+        - {name: PMM_AGENT_SERVER_ADDRESS, value: "pmm.aicoe-databases.svc:443"}
+        resources: {requests: {cpu: 5m, memory: 32Mi}, limits: {cpu: 100m, memory: 128Mi}}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: pmm-client-mysql-prod, namespace: aicoe-databases, labels: {app: pmm-client, instance: mysql-prod}}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: pmm-client, instance: mysql-prod}}
+  template:
+    metadata: {labels: {app: pmm-client, instance: mysql-prod}}
+    spec:
+      containers:
+      - name: pmm-agent
+        image: docker.io/percona/pmm-client:3.2.0
+        env:
+        - {name: PMM_AGENT_SERVER_ADDRESS, value: "pmm.aicoe-databases.svc:443"}
+        - {name: PMM_AGENT_SERVER_USERNAME, value: service_token}
+        - {name: PMM_AGENT_SERVER_PASSWORD, valueFrom: {secretKeyRef: {name: pmm-credentials, key: token}}}
+        - {name: PMM_AGENT_SERVER_INSECURE_TLS, value: "1"}
+        - {name: PMM_AGENT_SETUP, value: "1"}
+        - {name: PMM_AGENT_SETUP_FORCE, value: "1"}
+        - {name: PMM_AGENT_SETUP_NODE_NAME, value: mysql-prod}
+        - {name: PMM_AGENT_SETUP_NODE_TYPE, value: container}
+        - {name: PMM_AGENT_CONFIG_FILE, value: /tmp/pmm-agent.yaml}
+        - {name: PMM_AGENT_PATHS_TEMPDIR, value: /tmp}
+        resources: {requests: {cpu: 20m, memory: 128Mi}, limits: {cpu: 500m, memory: 512Mi}}
+      - name: add-service
+        image: docker.io/percona/pmm-client:3.2.0
+        command: ["/bin/sh","-c"]
+        args:
+        - |
+          until pmm-admin status >/dev/null 2>&1; do sleep 5; done
+          pmm-admin add mysql --username=monitor --password="$DB_PASS" --host=mysql-prod-mysql.aicoe-databases.svc --port=3306 --query-source=perfschema --tls --tls-skip-verify --service-name=mysql-prod --environment=aicoe mysql-prod || true
+          pmm-admin list
+          exec sleep infinity
+        env:
+        - {name: DB_PASS, valueFrom: {secretKeyRef: {name: mysql-prod-secrets, key: monitor}}}
+        - {name: PMM_AGENT_SERVER_ADDRESS, value: "pmm.aicoe-databases.svc:443"}
+        resources: {requests: {cpu: 5m, memory: 32Mi}, limits: {cpu: 100m, memory: 128Mi}}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: pmm-client-mysql-qa, namespace: aicoe-databases, labels: {app: pmm-client, instance: mysql-qa}}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: pmm-client, instance: mysql-qa}}
+  template:
+    metadata: {labels: {app: pmm-client, instance: mysql-qa}}
+    spec:
+      containers:
+      - name: pmm-agent
+        image: docker.io/percona/pmm-client:3.2.0
+        env:
+        - {name: PMM_AGENT_SERVER_ADDRESS, value: "pmm.aicoe-databases.svc:443"}
+        - {name: PMM_AGENT_SERVER_USERNAME, value: service_token}
+        - {name: PMM_AGENT_SERVER_PASSWORD, valueFrom: {secretKeyRef: {name: pmm-credentials, key: token}}}
+        - {name: PMM_AGENT_SERVER_INSECURE_TLS, value: "1"}
+        - {name: PMM_AGENT_SETUP, value: "1"}
+        - {name: PMM_AGENT_SETUP_FORCE, value: "1"}
+        - {name: PMM_AGENT_SETUP_NODE_NAME, value: mysql-qa}
+        - {name: PMM_AGENT_SETUP_NODE_TYPE, value: container}
+        - {name: PMM_AGENT_CONFIG_FILE, value: /tmp/pmm-agent.yaml}
+        - {name: PMM_AGENT_PATHS_TEMPDIR, value: /tmp}
+        resources: {requests: {cpu: 20m, memory: 128Mi}, limits: {cpu: 500m, memory: 512Mi}}
+      - name: add-service
+        image: docker.io/percona/pmm-client:3.2.0
+        command: ["/bin/sh","-c"]
+        args:
+        - |
+          until pmm-admin status >/dev/null 2>&1; do sleep 5; done
+          pmm-admin add mysql --username=monitor --password="$DB_PASS" --host=mysql-qa-mysql.aicoe-databases.svc --port=3306 --query-source=perfschema --tls --tls-skip-verify --service-name=mysql-qa --environment=aicoe mysql-qa || true
+          pmm-admin list
+          exec sleep infinity
+        env:
+        - {name: DB_PASS, valueFrom: {secretKeyRef: {name: mysql-qa-secrets, key: monitor}}}
+        - {name: PMM_AGENT_SERVER_ADDRESS, value: "pmm.aicoe-databases.svc:443"}
+        resources: {requests: {cpu: 5m, memory: 32Mi}, limits: {cpu: 100m, memory: 128Mi}}
+---

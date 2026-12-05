@@ -1,0 +1,152 @@
+apiVersion: core.openeverest.io/v1alpha1
+kind: Instance
+metadata: {name: pg-prod, namespace: aicoe-databases}
+spec:
+  providerRef: {name: provider-percona-postgresql}
+  version: 17.11.1-1
+  topology: {type: cluster}
+  deletionPolicy: Orphan
+  components:
+    engine:
+      replicas: 1
+      storage: {size: 20Gi}
+      resources: {requests: {cpu: "100m", memory: 4Gi}, limits: {cpu: "2", memory: 4Gi}}
+      parameters:
+        logCollector: {enabled: true}
+        configuration: |
+          shared_preload_libraries: pgaudit,pg_stat_statements
+          pg_stat_statements.track: all
+          track_io_timing: "on"
+          track_activity_query_size: "4096"
+          log_min_duration_statement: "1000"
+          log_lock_waits: "on"
+      service: {serviceType: ClusterIP}
+    proxy:
+      type: pgbouncer
+      replicas: 2
+      resources: {requests: {cpu: 25m, memory: 64Mi}, limits: {cpu: 200m, memory: 128Mi}}
+      service: {serviceType: ClusterIP}
+  backup:
+    enabled: true
+    classRef: {name: pg}
+    storages:
+    - storageRef: {name: aicoe-minio}
+      schedules:
+      - {name: daily, enabled: true, cron: "0 2 * * *", retention: {type: time, duration: 7d}}
+---
+apiVersion: core.openeverest.io/v1alpha1
+kind: Instance
+metadata: {name: pg-qa, namespace: aicoe-databases}
+spec:
+  providerRef: {name: provider-percona-postgresql}
+  version: 17.11.1-1
+  topology: {type: cluster}
+  deletionPolicy: Orphan
+  components:
+    engine:
+      replicas: 1
+      storage: {size: 10Gi}
+      resources: {requests: {cpu: "100m", memory: 2Gi}, limits: {cpu: "1", memory: 2Gi}}
+      parameters:
+        logCollector: {enabled: true}
+        configuration: |
+          shared_preload_libraries: pgaudit,pg_stat_statements
+          pg_stat_statements.track: all
+          track_io_timing: "on"
+          track_activity_query_size: "4096"
+          log_min_duration_statement: "1000"
+          log_lock_waits: "on"
+      service: {serviceType: ClusterIP}
+    proxy:
+      type: pgbouncer
+      replicas: 2
+      resources: {requests: {cpu: 25m, memory: 64Mi}, limits: {cpu: 200m, memory: 128Mi}}
+      service: {serviceType: ClusterIP}
+  backup:
+    enabled: true
+    classRef: {name: pg}
+    storages:
+    - storageRef: {name: aicoe-minio}
+      schedules:
+      - {name: daily, enabled: true, cron: "15 2 * * *", retention: {type: time, duration: 7d}}
+---
+apiVersion: core.openeverest.io/v1alpha1
+kind: Instance
+metadata: {name: pg-gitlab, namespace: aicoe-databases}
+spec:
+  providerRef: {name: provider-percona-postgresql}
+  version: 17.11.1-1
+  topology: {type: cluster}
+  deletionPolicy: Orphan
+  components:
+    engine:
+      replicas: 1
+      storage: {size: 10Gi}
+      resources: {requests: {cpu: "100m", memory: 2Gi}, limits: {cpu: "1", memory: 2Gi}}
+      parameters:
+        logCollector: {enabled: true}
+        configuration: |
+          shared_preload_libraries: pgaudit,pg_stat_statements
+          pg_stat_statements.track: all
+          track_io_timing: "on"
+          track_activity_query_size: "4096"
+          log_min_duration_statement: "1000"
+          log_lock_waits: "on"
+      service: {serviceType: ClusterIP}
+    proxy:
+      type: pgbouncer
+      replicas: 2
+      resources: {requests: {cpu: 25m, memory: 64Mi}, limits: {cpu: 200m, memory: 128Mi}}
+      service: {serviceType: ClusterIP}
+  backup:
+    enabled: true
+    classRef: {name: pg}
+    storages:
+    - storageRef: {name: aicoe-minio}
+      schedules:
+      - {name: daily, enabled: true, cron: "30 2 * * *", retention: {type: time, duration: 7d}}
+---
+apiVersion: core.openeverest.io/v1alpha1
+kind: Instance
+metadata: {name: mysql-prod, namespace: aicoe-databases}
+spec:
+  providerRef: {name: percona-server-mysql}
+  version: 8.0.46-37.1
+  topology: {type: async}
+  deletionPolicy: Orphan
+  components:
+    engine:
+      replicas: 1
+      storage: {size: 60Gi}
+      resources: {requests: {cpu: "100m", memory: 12Gi}, limits: {cpu: "4", memory: 12Gi}}
+      service: {serviceType: ClusterIP}
+  backup:
+    enabled: true
+    classRef: {name: ps}
+    storages:
+    - storageRef: {name: aicoe-minio}
+      schedules:
+      - {name: daily, enabled: true, cron: "0 3 * * *", retention: {type: count, count: 7}}
+---
+apiVersion: core.openeverest.io/v1alpha1
+kind: Instance
+metadata: {name: mysql-qa, namespace: aicoe-databases}
+spec:
+  providerRef: {name: percona-server-mysql}
+  version: 8.0.46-37.1
+  topology: {type: async}
+  deletionPolicy: Orphan
+  components:
+    engine:
+      replicas: 1
+      storage: {size: 10Gi}
+      resources: {requests: {cpu: "100m", memory: 2Gi}, limits: {cpu: "1", memory: 2Gi}}
+      service: {serviceType: ClusterIP}
+  backup:
+    enabled: true
+    classRef: {name: ps}
+    storages:
+    - storageRef: {name: aicoe-minio}
+      schedules:
+      - {name: daily, enabled: true, cron: "30 3 * * *", retention: {type: count, count: 7}}
+---
