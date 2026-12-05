@@ -4,6 +4,10 @@
 """
 import os, sys, threading, paramiko
 
+# helm/kubectl print non-ASCII characters; a Windows console encoding must not kill the session
+for _s in (sys.stdout, sys.stderr):
+    _s.reconfigure(encoding="utf-8", errors="replace")
+
 host, user = sys.argv[1], sys.argv[2]
 c = paramiko.SSHClient()
 c.set_missing_host_key_policy(paramiko.AutoAddPolicy())

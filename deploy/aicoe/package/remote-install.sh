@@ -3,7 +3,7 @@
 set -euo pipefail
 DIR="$1"; NS=openeverest-system
 PROXY=http://172.16.205.246:9090           # corporate proxy: reaches ghcr.io, docker.io, github.io
-KUBE_NOPROXY="localhost,127.0.0.1,10.0.0.0/8,172.16.0.0/12"
+KUBE_NOPROXY="localhost,127.0.0.1,10.0.0.0/8,172.16.0.0/12,.consul,.local,.svc,.cluster.local"   # the kubeconfig API server is k8master.service.consul
 cd "${DIR}"
 chmod +x helm/postrender.py   # file modes do not survive every archive tool
 

@@ -1,6 +1,8 @@
 # Values for the OpenEverest chart (chart/). Images come from the private registry;
 # everything else (providers, operators, database images) is pulled through the node's proxy.
 telemetry: false
+upgrade:
+  preflightChecks: false   # the pre-upgrade hook installs packages and queries version metadata online
 server:
   image:
     repository: 172.16.34.71:5000/openeverest/everest-server
