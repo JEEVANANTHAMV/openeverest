@@ -10,6 +10,10 @@ server:
     pullPolicy: Always
   service:
     port: 8030          # container + service port; install.sh also publishes it as hostPort 8030
+  env:
+    # Only this namespace is offered for databases (the cluster is shared with other teams).
+    - name: EVEREST_DB_NAMESPACES
+      value: aicoe-databases
 controller:
   replicas: 1
   image:

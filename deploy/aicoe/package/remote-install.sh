@@ -23,6 +23,7 @@ if [ -z "${ADMIN_PASS}" ]; then ADMIN_PASS="$(openssl rand -hex 16)"; NEW_PASS=1
 
 # 2. OpenEverest itself (server + controller + CRDs + RBAC + webhooks)
 kubectl get ns "${NS}" >/dev/null 2>&1 || kubectl create namespace "${NS}"
+kubectl get ns aicoe-databases >/dev/null 2>&1 || kubectl create namespace aicoe-databases   # the only namespace the UI offers for databases
 helm upgrade --install openeverest ./chart -n "${NS}" -f helm/values.yaml \
   --set-string server.initialAdminPassword="${ADMIN_PASS}" \
   --post-renderer "$(pwd)/helm/postrender.py" --wait --timeout 5m

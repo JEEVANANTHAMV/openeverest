@@ -7,6 +7,7 @@
 # Prereqs on this machine: node 22+/24, python 3 with paramiko, Go 1.27.1 unpacked at $GO_ROOT.
 # The corporate proxy blocks proxy.golang.org, so Go modules come from tools/goproxy_gh.py (GitHub-backed).
 set -euo pipefail
+export MSYS_NO_PATHCONV=1   # Git Bash must not rewrite remote paths like /home/...
 
 HERE="$(cd "$(dirname "$0")" && pwd)"      # deploy/aicoe
 REPO="$(cd "$HERE/../.." && pwd)"               # repository root (ui/, go.mod, ...)
@@ -34,8 +35,8 @@ if [ "$SKIP_GO" = 0 ]; then
   echo "== 2/5 Go build (server + controller)"
   export GOROOT="$GO_ROOT" PATH="$GO_ROOT/bin:$PATH" GOPATH="$WORK/gopath" GOTOOLCHAIN=local
   export GOPROXY=http://127.0.0.1:8099 GOSUMDB=off NO_PROXY=127.0.0.1,localhost CGO_ENABLED=0 GOOS=linux GOARCH=amd64
-  export GOSUM_FILE="$REPO/go.sum"
-  python -I "$HERE/tools/goproxy_gh.py" 8099 & PROXY_PID=$!
+  export GOSUM_FILE="$(winpath "$REPO/go.sum")"
+  python -I "$(winpath "$HERE/tools/goproxy_gh.py")" 8099 & PROXY_PID=$!
   trap 'kill $PROXY_PID 2>/dev/null || true' EXIT
   sleep 2
   mkdir -p "$HERE/package/bin"
@@ -58,10 +59,10 @@ rm -f "$TGZ"
 
 echo "== 4/5 upload to ${REG_USER}@${REG_VM}"
 export RS_PW="$MOM_PASS"
-python -I "$HERE/tools/ssh_run.py" "$REG_VM" "$REG_USER" --put "$(winpath "$TGZ")" "/home/${REG_USER}/openeverest-package.tgz"
+python -I "$(winpath "$HERE/tools/ssh_run.py")" "$REG_VM" "$REG_USER" --put "$(winpath "$TGZ")" "openeverest-package.tgz"
 
 echo "== 5/5 build images on the registry VM and install on the cluster"
-RS_STDIN="$KUBE_PASS" python -I "$HERE/tools/ssh_run.py" "$REG_VM" "$REG_USER" \
+RS_STDIN="$KUBE_PASS" python -I "$(winpath "$HERE/tools/ssh_run.py")" "$REG_VM" "$REG_USER" \
   "rm -rf ~/openeverest-pkg && mkdir ~/openeverest-pkg && tar xzf ~/openeverest-package.tgz -C ~/openeverest-pkg 2>/dev/null; \
    read -r KUBE_SSH_PASS; export KUBE_SSH_PASS TAG=${TAG}; cd ~/openeverest-pkg/package && bash install.sh 2>&1"
 echo "== finished: http://10.41.53.21:8030"

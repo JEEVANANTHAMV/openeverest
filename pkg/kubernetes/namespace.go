@@ -19,6 +19,7 @@ package kubernetes
 import (
 	"context"
 	"errors"
+	"os"
 	"slices"
 	"strings"
 
@@ -77,11 +78,32 @@ func (k *Kubernetes) GetDBNamespaces(ctx context.Context, opts ...ctrlclient.Lis
 	}
 
 	systemNamespaces := GetSystemNamespaces(k.Namespace())
-	// Filter out all system namespaces to prevent database operations in reserved namespaces.
+	allowed := allowedDBNamespaces()
+	// Filter out all system namespaces to prevent database operations in reserved namespaces,
+	// and, when an allow-list is configured, every namespace outside of it.
 	result.Items = slices.DeleteFunc(result.Items, func(ns corev1.Namespace) bool {
-		return isSystemNamespace(ns.Name, systemNamespaces)
+		if isSystemNamespace(ns.Name, systemNamespaces) {
+			return true
+		}
+		return len(allowed) > 0 && !slices.Contains(allowed, ns.Name)
 	})
 	return result, nil
+}
+
+// dbNamespacesEnv names the optional comma-separated allow-list of namespaces that may hold
+// databases. On a cluster shared with other workloads it keeps the UI from offering (and
+// listing instances in) namespaces that belong to someone else. Unset means every
+// non-system namespace.
+const dbNamespacesEnv = "EVEREST_DB_NAMESPACES"
+
+func allowedDBNamespaces() []string {
+	var names []string
+	for _, name := range strings.Split(os.Getenv(dbNamespacesEnv), ",") {
+		if name = strings.TrimSpace(name); name != "" {
+			names = append(names, name)
+		}
+	}
+	return names
 }
 
 // isSystemNamespace reports whether name is one of systemNamespaces or
