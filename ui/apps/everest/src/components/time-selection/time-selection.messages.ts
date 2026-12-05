@@ -24,7 +24,7 @@ export const Messages = {
     'Some time slots are not available due to operator limitations.',
   help: 'Help',
   infoText: (value: string) =>
-    `Everest will create a backup of your database every ${value}`,
+    `AiCOE will create a backup of your database every ${value}`,
   getTimeText: {
     hours: 'hour, starting at minute',
     days: 'day, at',

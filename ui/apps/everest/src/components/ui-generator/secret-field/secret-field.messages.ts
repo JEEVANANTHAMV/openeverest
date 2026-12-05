@@ -1,4 +1,4 @@
-// Copyright (C) 2026 The OpenEverest Contributors
+// Copyright (C) 2026 The AiCOE Contributors
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -18,5 +18,5 @@ export const Messages = {
   noContext: 'Secrets can only be selected for a provider in a namespace',
   empty: 'No secrets yet',
   emptyAddOne: 'No secrets yet — add one',
-  unmanaged: (name: string) => `${name} (not managed by OpenEverest)`,
+  unmanaged: (name: string) => `${name} (not managed by AiCOE)`,
 };

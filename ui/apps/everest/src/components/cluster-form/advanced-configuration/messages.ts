@@ -1,6 +1,6 @@
 // everest
 // Copyright (C) 2023 Percona LLC
-// Copyright (C) 2026 The OpenEverest Contributors
+// Copyright (C) 2026 The AiCOE Contributors
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -53,7 +53,7 @@ export const Messages = {
     splitHorizonDNS: {
       title: 'Split-Horizon DNS',
       description:
-        'Choose a domain name for your cluster. Everest will auto-generate replica hostnames for each network horizon.',
+        'Choose a domain name for your cluster. AiCOE will auto-generate replica hostnames for each network horizon.',
     },
   },
   errors: {
@@ -67,6 +67,6 @@ export const Messages = {
       'Seems like you don’t have permission to read any pod scheduling policy.',
     limitations: 'Check limitations in the documentation',
     splitHorizonDNS: (domain: string) =>
-      `OpenEverest will create domains using ${domain} as suffix`,
+      `AiCOE will create domains using ${domain} as suffix`,
   },
 };

@@ -1,4 +1,4 @@
-// Copyright (C) 2026 The OpenEverest Contributors
+// Copyright (C) 2026 The AiCOE Contributors
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -67,7 +67,7 @@ const AppBarHelpIcon = () => {
               color: 'text.secondary',
             }}
           >
-            {`OpenEverest ${currentVersion}`}
+            {`AiCOE ${currentVersion}`}
           </Typography>
         </MenuItem>
         <Divider />

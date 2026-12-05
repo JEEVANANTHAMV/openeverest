@@ -19,7 +19,7 @@ import DeveloperModeIcon from '@mui/icons-material/DeveloperMode';
 import { EverestRoute } from './Drawer.types';
 import { SettingsTabs } from 'pages/settings/settings.types';
 
-export const DRAWER_WIDTH = 200;
+export const DRAWER_WIDTH = 224;
 
 export const ROUTES: EverestRoute[] = [
   {

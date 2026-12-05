@@ -1,4 +1,4 @@
-// Copyright (C) 2026 The OpenEverest Contributors
+// Copyright (C) 2026 The AiCOE Contributors
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -17,7 +17,7 @@ export const Messages = {
   // Whether waiting can still help.
   outlook: {
     retrying:
-      'OpenEverest keeps retrying, so this may clear by itself. If it lasts, the instance is reported as stalled.',
+      'AiCOE keeps retrying, so this may clear by itself. If it lasts, the instance is reported as stalled.',
     stalled: 'This will not clear by itself: someone has to fix the cause.',
   },
 };

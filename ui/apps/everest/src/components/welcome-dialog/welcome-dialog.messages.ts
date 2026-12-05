@@ -1,4 +1,4 @@
-// Copyright (C) 2026 The OpenEverest Contributors
+// Copyright (C) 2026 The AiCOE Contributors
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -14,9 +14,9 @@
 
 export const Messages = {
   allSet: 'You´re all set!',
-  header: 'Welcome to OpenEverest!',
+  header: 'Welcome to AiCOE!',
   start:
-    'Get ready to kickstart your OpenEverest journey by deploying your very first cluster!',
+    'Get ready to kickstart your AiCOE journey by deploying your very first cluster!',
   card1: {
     header: 'Create instance',
     description: `Define the structure, set access controls, and start organizing

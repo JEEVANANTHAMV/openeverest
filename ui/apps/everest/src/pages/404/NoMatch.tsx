@@ -95,7 +95,7 @@ export const NoMatch = ({
             lineHeight: '40px',
             letterSpacing: '-0.025em',
             fontFamily:
-              '"Poppins", "Roboto", "Helvetica", "Arial", "sans-serif"',
+              '"Inter", "Roboto", "Helvetica", "Arial", "sans-serif"',
           }}
         >
           {header}
@@ -107,7 +107,7 @@ export const NoMatch = ({
             lineHeight: '19.44px',
             letterSpacing: '-0.025em',
             fontFamily:
-              '"Poppins", "Roboto", "Helvetica", "Arial", "sans-serif"',
+              '"Inter", "Roboto", "Helvetica", "Arial", "sans-serif"',
           }}
         >
           {subHeader}

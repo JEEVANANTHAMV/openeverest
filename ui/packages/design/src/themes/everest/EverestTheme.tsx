@@ -1,7 +1,10 @@
 import { PaletteMode } from '@mui/material';
-import { ThemeOptions } from '@mui/material/styles';
+import { ThemeOptions, alpha } from '@mui/material/styles';
 import { deepmerge } from '@mui/utils';
 import baseThemeOptions from '../base';
+
+const BRAND_MAIN = '#6b16ed';
+const BRAND_LIGHT = '#a391ff';
 
 const everestThemeOptions = (mode: PaletteMode): ThemeOptions => {
   const newOptions: ThemeOptions = {
@@ -10,41 +13,41 @@ const everestThemeOptions = (mode: PaletteMode): ThemeOptions => {
       ...(mode === 'light'
         ? {
             primary: {
-              main: '#0E5FB5',
-              dark: '#0B4A8C',
-              light: '#127AE8',
+              main: BRAND_MAIN,
+              dark: '#5a12c7',
+              light: '#7317ff',
               contrastText: '#FFFFFF',
             },
             action: {
-              hover: 'rgba(18, 119, 227, 0.04)',
-              hoverOpacity: 0.04,
-              selected: 'rgba(18, 119, 227, 0.08)',
-              selectedOpacity: 0.08,
-              focus: 'rgba(18, 119, 227, 0.12)',
+              hover: 'rgba(107, 22, 237, 0.05)',
+              hoverOpacity: 0.05,
+              selected: 'rgba(107, 22, 237, 0.09)',
+              selectedOpacity: 0.09,
+              focus: 'rgba(107, 22, 237, 0.12)',
               focusOpacity: 0.12,
-              focusVisible: 'rgba(18, 119, 227, 0.3)',
+              focusVisible: 'rgba(107, 22, 237, 0.3)',
               focusVisibleOpacity: 0.3,
-              outlinedBorder: 'rgba(18, 119, 227, 0.5)',
+              outlinedBorder: 'rgba(107, 22, 237, 0.5)',
               outlinedBorderOpacity: 0.5,
             },
           }
         : {
             primary: {
-              main: '#62AEFF',
-              dark: '#1486FF',
-              light: '#B6D9FF',
-              contrastText: '#000000',
+              main: BRAND_LIGHT,
+              dark: '#7c5cff',
+              light: '#c4b8ff',
+              contrastText: '#0a0a0a',
             },
             action: {
-              hover: 'rgba(46, 147, 255, 0.08)',
-              hoverOpacity: 0.08,
-              selected: 'rgba(46, 147, 255, 0.12)',
-              selectedOpacity: 0.12,
-              focus: 'rgba(46, 147, 255, 0.15)',
-              focusOpacity: 0.15,
-              focusVisible: 'rgba(46, 147, 255, 0.3)',
-              focusVisibleOpacity: 0.3,
-              outlinedBorder: 'rgba(46, 147, 255, 0.5)',
+              hover: 'rgba(255, 255, 255, 0.06)',
+              hoverOpacity: 0.06,
+              selected: 'rgba(163, 145, 255, 0.14)',
+              selectedOpacity: 0.14,
+              focus: 'rgba(163, 145, 255, 0.18)',
+              focusOpacity: 0.18,
+              focusVisible: 'rgba(163, 145, 255, 0.35)',
+              focusVisibleOpacity: 0.35,
+              outlinedBorder: 'rgba(163, 145, 255, 0.5)',
               outlinedBorderOpacity: 0.5,
             },
           }),
@@ -56,6 +59,31 @@ const everestThemeOptions = (mode: PaletteMode): ThemeOptions => {
             color: 'inherit',
             ...theme.typography.body2,
           },
+          body: {
+            WebkitFontSmoothing: 'antialiased',
+            MozOsxFontSmoothing: 'grayscale',
+            // Lets native form controls and scrollbars follow the active mode.
+            colorScheme: theme.palette.mode,
+          },
+          '::selection': {
+            backgroundColor: alpha(theme.palette.primary.main, 0.35),
+          },
+          '*': {
+            scrollbarWidth: 'thin',
+            scrollbarColor: `${theme.palette.dividers?.dividerStrong} transparent`,
+          },
+          '*::-webkit-scrollbar': {
+            width: 10,
+            height: 10,
+          },
+          '*::-webkit-scrollbar-thumb': {
+            backgroundColor: theme.palette.dividers?.dividerStrong,
+            borderRadius: 10,
+            border: `2px solid ${theme.palette.background.default}`,
+          },
+          '*::-webkit-scrollbar-track': {
+            backgroundColor: 'transparent',
+          },
         }),
       },
       MuiIconButton: {
@@ -65,14 +93,15 @@ const everestThemeOptions = (mode: PaletteMode): ThemeOptions => {
         styleOverrides: {
           root: ({ theme, ownerState }) => ({
             color: theme.palette.text.primary,
+            borderRadius: theme.shape.borderRadius,
             ...(ownerState.color === 'primary' && {
               color: theme.palette.primary.main,
             }),
             '&:hover': {
-              backgroundColor: theme.palette.action.selected,
+              backgroundColor: theme.palette.action.hover,
             },
             '&:focus': {
-              backgroundColor: theme.palette.action.focusVisible,
+              backgroundColor: theme.palette.action.focus,
             },
             ...(ownerState.size === 'large' && {
               svg: {
@@ -90,9 +119,63 @@ const everestThemeOptions = (mode: PaletteMode): ThemeOptions => {
         },
       },
       MuiAppBar: {
+        defaultProps: {
+          elevation: 0,
+          color: 'default',
+        },
         styleOverrides: {
           root: ({ theme }) => ({
             backgroundColor: theme.palette.background.default,
+            backgroundImage: 'none',
+            color: theme.palette.text.primary,
+            borderBottom: `1px solid ${theme.palette.dividers?.divider}`,
+            boxShadow: 'none',
+          }),
+        },
+      },
+      MuiToolbar: {
+        styleOverrides: {
+          root: ({ theme }) => ({
+            // Compact, Coolify-style top bar.
+            [theme.breakpoints.up('sm')]: {
+              minHeight: 56,
+            },
+          }),
+        },
+      },
+      MuiDrawer: {
+        styleOverrides: {
+          paper: ({ theme }) => ({
+            backgroundColor: theme.palette.background.default,
+            backgroundImage: 'none',
+            borderRight: `1px solid ${theme.palette.dividers?.divider}`,
+          }),
+        },
+      },
+      MuiListItemButton: {
+        styleOverrides: {
+          root: ({ theme }) => ({
+            borderRadius: theme.shape.borderRadius,
+            color: theme.palette.text.secondary,
+            '.MuiListItemIcon-root': {
+              color: 'inherit',
+            },
+            '&:hover': {
+              backgroundColor: theme.palette.action.hover,
+              color: theme.palette.text.primary,
+            },
+            // react-router's NavLink marks the current route with `.active`.
+            '&.active, &.Mui-selected': {
+              backgroundColor: theme.palette.action.selected,
+              color:
+                theme.palette.mode === 'dark'
+                  ? theme.palette.primary.main
+                  : theme.palette.primary.dark,
+              boxShadow: `inset 3px 0 0 ${theme.palette.primary.main}`,
+              '.MuiTypography-root': {
+                fontWeight: 600,
+              },
+            },
           }),
         },
       },
@@ -101,6 +184,21 @@ const everestThemeOptions = (mode: PaletteMode): ThemeOptions => {
           root: ({ theme }) => ({
             [theme.breakpoints.down('sm')]: {
               flexDirection: 'column',
+            },
+          }),
+        },
+      },
+      MuiToggleButton: {
+        styleOverrides: {
+          root: ({ theme }) => ({
+            textTransform: 'none',
+            borderColor: theme.palette.dividers?.divider,
+            '&.Mui-selected': {
+              backgroundColor: theme.palette.action.selected,
+              color:
+                theme.palette.mode === 'dark'
+                  ? theme.palette.primary.main
+                  : theme.palette.primary.dark,
             },
           }),
         },

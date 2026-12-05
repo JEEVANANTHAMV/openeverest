@@ -21,6 +21,8 @@ import { ColorModeContext } from './theme-contexts';
 import { writeEverestTokens } from './everest-tokens';
 
 const COLOR_MODE_STORAGE_KEY = 'colorMode';
+// Dark first. A mode the user saved in localStorage still wins.
+const DEFAULT_COLOR_MODE: PaletteMode = 'dark';
 
 const getColorModeFromLocalStorage = (): PaletteMode => {
   const colorMode = localStorage.getItem(COLOR_MODE_STORAGE_KEY);
@@ -29,7 +31,7 @@ const getColorModeFromLocalStorage = (): PaletteMode => {
     return colorMode;
   }
 
-  return 'light';
+  return DEFAULT_COLOR_MODE;
 };
 
 const ThemeContextProvider = ({
@@ -38,7 +40,9 @@ const ThemeContextProvider = ({
   saveColorModeOnLocalStorage,
 }: ThemeContextProviderProps) => {
   const [colorMode, setColorMode] = useState<PaletteMode>(
-    saveColorModeOnLocalStorage ? getColorModeFromLocalStorage() : 'light'
+    saveColorModeOnLocalStorage
+      ? getColorModeFromLocalStorage()
+      : DEFAULT_COLOR_MODE
   );
   const toggleColorMode = useCallback(() => {
     setColorMode((prevMode) => {

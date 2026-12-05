@@ -44,7 +44,11 @@ export const NavItem = ({
   };
 
   return (
-    <ListItem disablePadding sx={{ display: 'block' }} {...listItemProps}>
+    <ListItem
+      disablePadding
+      sx={{ display: 'block', px: 1 }}
+      {...listItemProps}
+    >
       {open ? (
         <OverflowTooltip
           title={text}
@@ -56,17 +60,18 @@ export const NavItem = ({
             component={NavLink}
             to={to}
             sx={{
-              minHeight: 48,
+              minHeight: 40,
               justifyContent: 'initial',
-              px: 2.5,
+              px: 1.5,
             }}
             onClick={onClick}
           >
             <ListItemIcon
               sx={{
                 minWidth: 0,
-                mr: 3,
+                mr: 1.5,
                 justifyContent: 'center',
+                '& svg': { fontSize: 20 },
               }}
             >
               {typeof icon === 'string' ? (
@@ -91,7 +96,7 @@ export const NavItem = ({
           sx={{
             display: 'flex',
             alignItems: 'center',
-            minHeight: 48,
+            minHeight: 44,
             px: '12px',
           }}
         >
