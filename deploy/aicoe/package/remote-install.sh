@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# Runs on the cluster host. Args: <dir with chart/ helm/> 
+set -euo pipefail
+DIR="$1"; NS=openeverest-system
+PROXY=http://172.16.205.246:9090           # corporate proxy: reaches ghcr.io, docker.io, github.io
+KUBE_NOPROXY="localhost,127.0.0.1,10.0.0.0/8,172.16.0.0/12"
+cd "${DIR}"
+chmod +x helm/postrender.py   # file modes do not survive every archive tool
+
+# 1. A first manual install (plain manifests) is replaced by the chart. Keep the admin password.
+ADMIN_PASS=""
+managed="$(kubectl -n "${NS}" get deploy everest-server -o jsonpath='{.metadata.labels.app\.kubernetes\.io/managed-by}' 2>/dev/null || true)"
+if kubectl -n "${NS}" get secret everest-accounts >/dev/null 2>&1; then
+  ADMIN_PASS="$(kubectl -n "${NS}" get secret everest-accounts -o jsonpath='{.data.users\.yaml}' | base64 -d | sed -n 's/.*passwordHash: *"\{0,1\}\([^"]*\)"\{0,1\}$/\1/p' | head -1)"
+fi
+if kubectl -n "${NS}" get deploy everest-server >/dev/null 2>&1 && [ "${managed}" != "Helm" ]; then
+  echo ">> removing the earlier manifest-based install"
+  kubectl delete namespace "${NS}" --wait=true
+  kubectl delete clusterrole,clusterrolebinding openeverest-server --ignore-not-found
+  kubectl get crd -o name | grep -E 'openeverest\.io$' | xargs -r kubectl delete --wait=true
+fi
+if [ -z "${ADMIN_PASS}" ]; then ADMIN_PASS="$(openssl rand -hex 16)"; NEW_PASS=1; fi
+
+# 2. OpenEverest itself (server + controller + CRDs + RBAC + webhooks)
+kubectl get ns "${NS}" >/dev/null 2>&1 || kubectl create namespace "${NS}"
+helm upgrade --install openeverest ./chart -n "${NS}" -f helm/values.yaml \
+  --set-string server.initialAdminPassword="${ADMIN_PASS}" \
+  --post-renderer "$(pwd)/helm/postrender.py" --wait --timeout 5m
+[ -z "${NEW_PASS:-}" ] || echo "INITIAL ADMIN PASSWORD: ${ADMIN_PASS}"
+
+# 3. Providers (each brings its upstream operator). Images are pulled by the nodes via the proxy.
+export HTTPS_PROXY="${PROXY}" HTTP_PROXY="${PROXY}" NO_PROXY="${KUBE_NOPROXY}"
+helm repo add percona https://percona.github.io/percona-helm-charts/ >/dev/null 2>&1 || true
+helm repo update >/dev/null
+for spec in provider-percona-postgresql:0.7.2 provider-percona-server-mysql:0.3.2 \
+            provider-percona-server-mongodb:0.6.1 provider-percona-xtradb-cluster:0.5.1; do
+  name="${spec%%:*}"; ver="${spec##*:}"
+  echo ">> provider ${name} ${ver}"
+  helm upgrade --install "${name}" "oci://ghcr.io/openeverest/charts/${name}" --version "${ver}" \
+    -n "${NS}" --wait --timeout 8m
+done
+unset HTTPS_PROXY HTTP_PROXY NO_PROXY
+
+kubectl -n "${NS}" get pods -o wide
+kubectl get providers.core.openeverest.io 2>&1 || true

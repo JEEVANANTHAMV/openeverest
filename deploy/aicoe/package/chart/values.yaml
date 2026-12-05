@@ -1,0 +1,287 @@
+# -- Configuration for Helm chart hooks.
+hooks:
+  # -- Default image to use for the Helm chart hooks job.
+  image:
+    # -- Repository for the hooks image.
+    repository: "ghcr.io/openeverest/openeverest-helmtools"
+    # -- Tag for the hooks image.
+    tag: "0.0.1"
+    # -- Pull policy for the hooks image.
+    pullPolicy: IfNotPresent
+  # -- Configuration for the upgrade checks hook.
+  upgradeChecks:
+    # Image to use for the upgrade checks hook job.
+    # If not set, uses the values from `hooks.image`.
+    image:
+      # -- Repository for the upgrade checks image. Defaults to `hooks.image.repository` if not set.
+      repository: ""
+      # -- Tag for the upgrade checks image. Defaults to `hooks.image.tag` if not set.
+      tag: ""
+# -- Namespace override. Defaults to the value of .Release.Namespace.
+namespaceOverride: ""
+# -- If set, enabled sending telemetry information.
+# In production release, this value is `true` by default.
+telemetry: true
+server:
+  # -- Image to use for the server container.
+  image:
+    # -- Repository for the server image.
+    repository: ghcr.io/openeverest/openeverest
+    # -- Tag for the server image. Defaults to `.Chart.AppVersion` if not set.
+    tag: ""
+    # -- Pull policy for the server image.
+    pullPolicy: IfNotPresent
+  # -- Command to run in the server container.
+  command: /everest-api
+  # -- Resources to allocate for the server container.
+  resources:
+    limits:
+      cpu: 200m
+      memory: 500Mi
+    requests:
+      cpu: 100m
+      memory: 20Mi
+  # -- Service configuration for the server.
+  service:
+    # -- Name of the service for everest
+    name: everest
+    # -- Type of service to create.
+    type: ClusterIP
+    # -- Port to expose on the service.
+    # If `tls.enabled=true`, then the service is exposed on port 443.
+    port: 8080
+    # -- LoadBalancer class for the service. Only applies when `service.type=LoadBalancer`.
+    # Ref: https://kubernetes.io/docs/concepts/services-networking/service/#load-balancer-class
+    loadBalancerClass: ""
+  # -- Key for signing JWT tokens. This needs to be an RSA private key.
+  # This is created during installation only.
+  # To update the key after installation, you need to manually update the `everest-jwt` Secret or use everestctl.
+  jwtKey: ""
+  # -- Settings for RBAC.
+  # These settings are applied during installation only.
+  # To change the settings after installation, you need to manually update the `everest-rbac` ConfigMap.
+  rbac:
+    # -- If set, enables RBAC for Everest.
+    enabled: false
+    # -- RBAC policy configuration. Ignored if `rbac.enabled` is false.
+    policy: |
+      g, admin, role:admin
+  # -- OIDC configuration for Everest.
+  # These settings are applied during installation only.
+  # To change the settings after installation, you need to manually update the `everest-settings` ConfigMap.
+  oidc: {}
+  # issuerUrl: ""
+  # clientId: ""
+  # scopes:
+  # - openid
+  # - profile
+  # - email
+  # - groups
+  # -- Set the allowed number of requests per second.
+  apiRequestsRateLimit: 100
+  # -- The initial password configured for the admin user.
+  # If unset, a random password is generated.
+  # It is strongly recommended to reset the admin password after installation.
+  initialAdminPassword: ""
+  # TLS settings for the Everest server.
+  tls:
+    # -- If set, enables TLS for the Everest server.
+    # Setting tls.enabled=true creates a Secret containing the TLS certificates.
+    # Along with certificate.create, it creates a Certificate resource instead.
+    enabled: false
+    secret:
+      # -- Name of the Secret containing the TLS certificates.
+      # This Secret is created if tls.enabled=true and certificate.create=false.
+      name: everest-server-tls
+      # -- Use the specified tls.crt and tls.key in the Secret.
+      # If unspecified, the server creates a self-signed certificate (not recommended for production).
+      certs:
+        tls.key: ""
+        tls.crt: ""
+    certificate:
+      # -- Create a Certificate resource (requires cert-manager to be installed)
+      # If set, creates a Certificate resource instead of a Secret.
+      # The Certificate uses the Secret name provided by `tls.secret.name`
+      # The Everest server pod will come up only after cert-manager has reconciled the Certificate resource.
+      create: false
+      # -- Certificate primary domain (commonName)
+      domain: ""
+      # -- Certificate Subject Alternate Names (SANs)
+      additionalHosts: []
+      # -- The requested 'duration' (i.e. lifetime) of the certificate.
+      # @default -- `""` (defaults to 2160h = 90d if not specified)
+      ## Ref: https://cert-manager.io/docs/usage/certificate/#renewal
+      duration: ""
+      # -- How long before the expiry a certificate should be renewed.
+      # @default -- `""` (defaults to 360h = 15d if not specified)
+      ## Ref: https://cert-manager.io/docs/usage/certificate/#renewal
+      renewBefore: ""
+      # Certificate issuer
+      ## Ref: https://cert-manager.io/docs/concepts/issuer
+      issuer:
+        # -- Certificate issuer group. Set if using an external issuer. Eg. `cert-manager.io`
+        group: ""
+        # -- Certificate issuer kind. Either `Issuer` or `ClusterIssuer`
+        kind: ""
+        # -- Certificate issuer name. Eg. `letsencrypt`
+        name: ""
+      # Private key of the certificate
+      privateKey:
+        # -- Rotation policy of private key when certificate is re-issued. Either: `Never` or `Always`
+        rotationPolicy: Never
+        # -- The private key cryptography standards (PKCS) encoding for private key. Either: `PCKS1` or `PKCS8`
+        encoding: PKCS1
+        # -- Algorithm used to generate certificate private key. One of: `RSA`, `Ed25519` or `ECDSA`
+        algorithm: RSA
+        # -- Key bit size of the private key. If algorithm is set to `Ed25519`, size is ignored.
+        size: 2048
+      # -- Usages for the certificate
+      ### Ref: https://cert-manager.io/docs/reference/api-docs/#cert-manager.io/v1.KeyUsage
+      usages: []
+      # -- Template for the Secret created by the Certificate resource.
+      secretTemplate:
+        # -- Annotations to add to the Secret created by the Certificate resource.
+        annotations: {}
+        # -- Labels to add to the Secret created by the Certificate resource.
+        labels: {}
+  # -- Additional environment variables to pass to the server deployment.
+  env: []
+  # - name: key1
+  #   value: value1
+  # - name: key2
+  #   value: value2
+  # -- Node selector for the server pod.
+  nodeSelector: {}
+  # -- Tolerations for the server pod.
+  tolerations: []
+  # -- Affinity settings for the server pod.
+  affinity: {}
+  # -- Topology spread constraints for the server pod.
+  topologySpreadConstraints: []
+controller:
+  # -- If set, enables the Everest controller manager.
+  enabled: true
+  # -- Image to use for the controller container.
+  # Defaults to the same image as the server (multi-binary image).
+  # @default -- uses the same image as the server.
+  image:
+    # -- Repository for the controller image. Defaults to `server.image.repository` if not set.
+    repository: ""
+    # -- Tag for the controller image. Defaults to `server.image.tag` (or `.Chart.AppVersion`) if not set.
+    tag: ""
+    # -- Pull policy for the controller image. Defaults to `server.image.pullPolicy` if not set.
+    pullPolicy: ""
+  # -- Command to run in the controller container.
+  command: /everest-controller
+  # -- Number of controller manager replicas. The controllers run on the elected leader only,
+  # while every replica serves the admission webhooks, which fail closed: with more than one replica,
+  # Backup, Restore and BackupImport creates keep working while a replica restarts.
+  # More than one replica requires `controller.leaderElection.enabled`.
+  replicas: 2
+  # -- Health probe address for the controller.
+  healthProbeBindAddress: ":8081"
+  # -- Metrics address for the controller.
+  metricsBindAddress: "0"
+  # -- Enable leader election for the controller manager.
+  leaderElection:
+    enabled: true
+  # -- Resources to allocate for the controller container.
+  resources:
+    limits:
+      cpu: 500m
+      memory: 128Mi
+    requests:
+      cpu: 10m
+      memory: 64Mi
+  # -- Additional environment variables to pass to the controller deployment.
+  env: []
+  # - name: key1
+  #   value: value1
+  # - name: key2
+  #   value: value2
+  # -- Affinity settings for the controller pods. When empty and `controller.replicas` is above 1,
+  # the replicas prefer different nodes.
+  affinity: {}
+  webhook:
+    # -- Certificates to use for the webhook server.
+    # The values must be base64 encoded.
+    # If unset, uses self-signed certificates.
+    certs:
+      tls.key: ""
+      tls.crt: ""
+      ca.crt: ""
+    # -- If set to true, preserves existing TLS Certificate Secrets during upgrades.
+    # This setting is ignored if certificates are explicitly provided in controller.webhook.certs,
+    # in which case the specified certificates are used instead.
+    # This setting has no effect during installation.
+    # @default -- true
+    preserveTLSCerts: true
+# -- URL of the Version Metadata Service.
+versionMetadataURL: "https://check.percona.com"
+upgrade:
+  # -- Ensures that preflight checks are run before the upgrade (default: true). Set to false to disable.
+  preflightChecks: true
+  # -- Ensures that CRDs are upgraded first (default: true). Set to false to disable.
+  crdChecks: true
+secretProtection:
+  # -- Protects the Secrets that monitoring destinations and backup storages use, their credentials and CA bundles
+  # labelled `openeverest.io/definition`: the controller counts the objects using each one in annotations and holds the
+  # `openeverest.io/in-use-protection` finalizer while any does, and the `secret-in-use.openeverest.io` admission
+  # policy refuses deleting a Secret in use. Set to false to turn it off: the controller gets `--secret-protection=false`
+  # and removes its finalizer and counts from every Secret at start, and the policy binding is not installed.
+  enabled: true
+ingress:
+  # -- Enable ingress for Everest server
+  enabled: false
+  # -- Ingress class name. This is used to specify which ingress controller should handle this ingress.
+  ingressClassName: ""
+  # -- Additional annotations for the ingress resource.
+  annotations: {}
+  # -- List of hosts and their paths for the ingress resource.
+  hosts:
+    - host: chart-example.local
+      paths:
+        - path: /
+          pathType: ImplementationSpecific
+  # -- TLS configuration for the ingress resource.
+  # -- Each entry in the list specifies a TLS certificate and the hosts it applies to.
+  tls: []
+  #  - secretName: chart-example-tls
+  #    hosts:
+  #      - chart-example.local
+# -- PMM settings.
+pmm:
+  # -- If set, deploys PMM2 in the release namespace.
+  enabled: false
+  nameOverride: pmm
+pmm3:
+  # -- If set, deploys PMM3 in the release namespace.
+  enabled: false
+  # -- PMM configuration. All PMM chart values go under this key.
+  pmm:
+    nameOverride: pmm3
+# -- Configuration for OpenEverest plugins bundled with this chart.
+plugins:
+  # -- Plugin Hub settings.
+  hub:
+    # -- If set, deploys the OpenEverest Plugin Hub (`plugin-hub` sub-chart)
+    # in the release namespace alongside Everest. Disable with
+    # `--set plugins.hub.enabled=false`.
+    enabled: true
+# -- Values forwarded to the `plugin-hub` sub-chart.
+# Refer to the upstream chart for the full list of configurable values:
+# https://ghcr.io/openeverest/charts/plugin-hub
+plugin-hub:
+  installer:
+    # -- One-click install/upgrade/uninstall of plugins and providers from the
+    # Plugin Hub UI (admins only). While enabled, the plugin-hub pod is bound to
+    # `cluster-admin` so it can install providers' CRDs and cluster roles.
+    # Opt out with `--set plugin-hub.installer.enabled=false` to keep the hub
+    # browse-only (copy-paste Helm commands).
+    enabled: true
+# DO NOT CHANGE.
+# We set this to `false` to prevent the CRDs from being rendered as a template.
+# The CRDs are already installed as a part of the crds/ directory via the sub-chart.
+# @ignore
+everest-crds:
+  enabled: false

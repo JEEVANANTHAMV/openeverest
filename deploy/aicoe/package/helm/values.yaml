@@ -1,0 +1,21 @@
+# Values for the OpenEverest chart (chart/). Images come from the private registry;
+# everything else (providers, operators, database images) is pulled through the node's proxy.
+telemetry: false
+server:
+  image:
+    repository: 172.16.34.71:5000/openeverest/everest-server
+    tag: coolify-ui-1
+    pullPolicy: Always
+  service:
+    port: 8030          # container + service port; install.sh also publishes it as hostPort 8030
+controller:
+  replicas: 1
+  image:
+    repository: 172.16.34.71:5000/openeverest/everest-controller
+    tag: coolify-ui-1
+    pullPolicy: Always
+plugins:
+  hub:
+    enabled: false      # no extension hub: providers are installed by install.sh
+everest-crds:
+  enabled: false     # CRDs are installed from the chart's crds/ directory

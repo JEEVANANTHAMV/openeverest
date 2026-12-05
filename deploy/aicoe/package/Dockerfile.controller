@@ -1,0 +1,10 @@
+# OpenEverest controller (reconciles Instances, Backups, ...). Same scratch layout as the server image.
+ARG CERTS_IMAGE=127.0.0.1:5000/alpine:3.19
+FROM ${CERTS_IMAGE} AS certs
+
+FROM scratch
+WORKDIR /
+COPY --from=certs /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
+COPY --chmod=0755 bin/everest-controller /everest-controller
+USER 65532:65532
+ENTRYPOINT ["/everest-controller"]
