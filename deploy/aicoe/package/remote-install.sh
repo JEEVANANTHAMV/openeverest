@@ -33,12 +33,12 @@ helm upgrade --install openeverest ./chart -n "${NS}" -f helm/values.yaml \
 export HTTPS_PROXY="${PROXY}" HTTP_PROXY="${PROXY}" NO_PROXY="${KUBE_NOPROXY}"
 helm repo add percona https://percona.github.io/percona-helm-charts/ >/dev/null 2>&1 || true
 helm repo update >/dev/null
-for spec in provider-percona-postgresql:0.7.2 provider-percona-server-mysql:0.3.2 \
-            provider-percona-server-mongodb:0.6.1 provider-percona-xtradb-cluster:0.5.1; do
-  name="${spec%%:*}"; ver="${spec##*:}"
+# Each operator watches only its own namespace (it must read its own pod) and the database namespace:
+# a cluster-wide cache on a big shared cluster does not finish syncing before the liveness probe restarts it.
+for spec in provider-percona-postgresql:0.7.2:pg-operator provider-percona-server-mysql:0.3.2:ps-operator             provider-percona-server-mongodb:0.6.1:psmdb-operator provider-percona-xtradb-cluster:0.5.1:pxc-operator; do
+  IFS=: read -r name ver op <<< "${spec}"
   echo ">> provider ${name} ${ver}"
-  helm upgrade --install "${name}" "oci://ghcr.io/openeverest/charts/${name}" --version "${ver}" \
-    -n "${NS}" --wait --timeout 8m
+  helm upgrade --install "${name}" "oci://ghcr.io/openeverest/charts/${name}" --version "${ver}"     -n "${NS}" --set "${op}.watchAllNamespaces=false" --set "${op}.watchNamespace=${NS}\,aicoe-databases"     --wait --timeout 8m
 done
 unset HTTPS_PROXY HTTP_PROXY NO_PROXY
 
